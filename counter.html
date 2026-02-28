@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tap Counter Pro</title>
+
+<!-- Embedded icon for iPhone Home Screen -->
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAMAAACU6bYYAAAAMFBMVEUAAAD///+qqqr19fXk5OSjo6OdnZ3n5+fPz8/f39+bm5t0dHTZ2dlmZmZycnKpqanl5eWFhYVtSLE9AAABO0lEQVR4nO3V2Q3CMAwEwJmr+/9+4LaBUVSNEnJlOmXfEyj0uI4AAAAAAAAAAAAAAMCP+H0F4GZ/3qlt36b01xNLuX3mHvvZdV4lrwXukGxDfQJusKcBv6jH4e1Ac+kFHvhKfgV00n+B0h8+r9lL/xY8cD8T1BPEb0P4+GgXw1RHu8tE+vfhPh0w3Ae3M7j1GL0Xw0GZQ9f4Lw3QE8R9QW+6E6KcJ8Fv4Ee+yn8J/BFv0r0lA/5B64g0Fv0YQAQAAAAAAAAAAAAAAAF3NvwC0t7Hh8pl2hQAAAABJRU5ErkJggg==">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    text-align: center;
+    transition: 0.3s;
+}
+
+.light {
+    background: #f4f4f4;
+    color: #111;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px;
+}
+
+.left, .right {
+    width: 120px;
+}
+
+.main-number {
+    font-size: 60px;
+    margin-top: 20px;
+}
+
+.tap-box {
+    margin: 40px auto;
+    width: 200px;
+    height: 200px;
+    background: #333;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.1s;
+}
+
+.light .tap-box {
+    background: #ddd;
+}
+
+.tap-box:active {
+    transform: scale(0.95);
+}
+
+.small-label {
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+input {
+    width: 60px;
+    text-align: center;
+}
+
+.settings-btn {
+    font-size: 26px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.settings-panel {
+    position: fixed;
+    top: 0;
+    right: -260px;
+    width: 260px;
+    height: 100%;
+    background: #1c1c1c;
+    padding: 20px;
+    transition: 0.3s;
+    text-align: left;
+}
+
+.settings-panel.open {
+    right: 0;
+}
+
+.setting {
+    margin: 15px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+button {
+    padding: 5px 10px;
+    margin-top: 10px;
+}
+
+.goal-hit {
+    animation: flash 0.5s 4;
+}
+
+@keyframes flash {
+    0% { background: green; }
+    100% { background: inherit; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-bar">
+    <div class="left" id="timeContainer" onclick="toggleStopwatch()">
+        <div class="small-label">Time</div>
+        <div id="time">00:00:00</div>
+    </div>
+
+    <div class="settings-btn" id="settingsBtn" onclick="toggleSettings()">☰</div>
+
+    <div class="right" id="goalContainer">
+        <div class="small-label" id="goalTitle" onclick="renameGoal()">Goal</div>
+        <input type="number" id="goalInput" value="100">
+    </div>
+</div>
+
+<div class="main-number" id="counter">0</div>
+
+<div class="tap-box" onclick="increaseCount()">
+    TAP
+</div>
+
+<div class="settings-panel" id="settingsPanel">
+    <h3>Settings</h3>
+
+    <div class="setting">
+        <span>Show Timer</span>
+        <input type="checkbox" id="toggleTimerBox">
+    </div>
+
+    <div class="setting">
+        <span>Show Goal</span>
+        <input type="checkbox" id="toggleGoalBox">
+    </div>
+
+    <div class="setting">
+        <span>Light Mode</span>
+        <input type="checkbox" id="themeToggle">
+    </div>
+
+    <div class="setting">
+        <span>Lock Mode</span>
+        <input type="checkbox" id="lockToggle">
+    </div>
+
+    <button onclick="resetApp()">Reset</button>
+</div>
+
+<script>
+let count = localStorage.getItem("count") || 0;
+let seconds = localStorage.getItem("seconds") || 0;
+let running = false;
+let interval;
+
+document.getElementById("counter").innerText = count;
+updateTimeDisplay();
+
+function increaseCount() {
+    count++;
+    document.getElementById("counter").innerText = count;
+    localStorage.setItem("count", count);
+
+    if (!running) startStopwatch();
+
+    checkGoal();
+}
+
+function startStopwatch() {
+    running = true;
+    interval = setInterval(() => {
+        seconds++;
+        localStorage.setItem("seconds", seconds);
+        updateTimeDisplay();
+    }, 1000);
+}
+
+function toggleStopwatch() {
+    if (running) {
+        clearInterval(interval);
+        running = false;
+    } else {
+        startStopwatch();
+    }
+}
+
+function updateTimeDisplay() {
+    let h = Math.floor(seconds / 3600);
+    let m = Math.floor((seconds % 3600) / 60);
+    let s = seconds % 60;
+
+    document.getElementById("time").innerText =
+        String(h).padStart(2,'0') + ":" +
+        String(m).padStart(2,'0') + ":" +
+        String(s).padStart(2,'0');
+}
+
+function renameGoal() {
+    if (localStorage.getItem("locked") === "true") return;
+    let name = prompt("Enter new goal title:");
+    if (name) document.getElementById("goalTitle").innerText = name;
+}
+
+function toggleSettings() {
+    document.getElementById("settingsPanel").classList.toggle("open");
+}
+
+function checkGoal() {
+    let goal = document.getElementById("goalInput").value;
+    if (goal && count >= goal) {
+        document.body.classList.add("goal-hit");
+        setTimeout(()=>document.body.classList.remove("goal-hit"),2000);
+    }
+}
+
+function resetApp() {
+    count = 0;
+    seconds = 0;
+    localStorage.clear();
+    location.reload();
+}
+
+/* SETTINGS LOGIC */
+const timerBox = document.getElementById("toggleTimerBox");
+const goalBox = document.getElementById("toggleGoalBox");
+const themeToggle = document.getElementById("themeToggle");
+const lockToggle = document.getElementById("lockToggle");
+
+timerBox.checked = localStorage.getItem("showTimer") !== "false";
+goalBox.checked = localStorage.getItem("showGoal") !== "false";
+themeToggle.checked = localStorage.getItem("theme") === "light";
+lockToggle.checked = localStorage.getItem("locked") === "true";
+
+applySettings();
+
+timerBox.onchange = ()=> {
+    localStorage.setItem("showTimer", timerBox.checked);
+    applySettings();
+};
+goalBox.onchange = ()=> {
+    localStorage.setItem("showGoal", goalBox.checked);
+    applySettings();
+};
+themeToggle.onchange = ()=> {
+    localStorage.setItem("theme", themeToggle.checked ? "light":"dark");
+    applySettings();
+};
+lockToggle.onchange = ()=> {
+    if (lockToggle.checked) {
+        let pin = prompt("Set a 4-digit PIN:");
+        if (pin) {
+            localStorage.setItem("pin", pin);
+            localStorage.setItem("locked", "true");
+        }
+    } else {
+        let enter = prompt("Enter PIN to unlock:");
+        if (enter === localStorage.getItem("pin")) {
+            localStorage.setItem("locked", "false");
+        } else {
+            alert("Wrong PIN");
+            lockToggle.checked = true;
+        }
+    }
+    applySettings();
+};
+
+function applySettings() {
+    document.getElementById("timeContainer").style.display =
+        timerBox.checked ? "block" : "none";
+
+    document.getElementById("goalContainer").style.display =
+        goalBox.checked ? "block" : "none";
+
+    document.body.className =
+        themeToggle.checked ? "light" : "";
+
+    if (localStorage.getItem("locked") === "true") {
+        document.getElementById("settingsBtn").style.display = "none";
+        document.getElementById("goalInput").disabled = true;
+    } else {
+        document.getElementById("settingsBtn").style.display = "block";
+        document.getElementById("goalInput").disabled = false;
+    }
+}
+</script>
+
+</body>
+</html>
